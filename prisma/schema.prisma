@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String               @id @default(cuid())
+  username         String               @unique
+  passwordHash     String
+  recoveryCodeHash String?
+  role             String               @default("USER") // USER | STAFF | ADMIN
+  age              Int?
+  demographicsJson String?
+  consentedAt      DateTime?
+  createdAt        DateTime             @default(now())
+  responses        AssessmentResponse[]
+}
+
+model Scale {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  title           String
+  sourceCitation  String
+  description     String
+  questionsJson   String               // JSON array of QuestionItem
+  scoringRuleJson String               // JSON object of ScoringRule
+  isActive        Boolean              @default(true)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  responses       AssessmentResponse[]
+  feedbackRules   FeedbackRule[]
+}
+
+model FeedbackRule {
+  id         String @id @default(cuid())
+  scaleId    String
+  scale      Scale  @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+  levelLabel String
+  title      String
+  content    String
+}
+
+model AssessmentResponse {
+  id              String   @id @default(cuid())
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  participantCode String
+  scaleId         String
+  scale           Scale    @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+  timePoint       String   // baseline, daily-YYYY-MM-DD, weekly-YYYY-Www, one-time
+  age             Int?
+  demographicsJson String?
+  answersJson     String   // JSON record of questionId -> numeric value
+  totalScore      Float
+  levelLabel      String
+  isHighRisk      Boolean  @default(false)
+  shareToken      String?  @unique
+  shareScope      String?  // summary | full
+  createdAt       DateTime @default(now())
+}
